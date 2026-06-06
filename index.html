@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Drone Telemetry & Threat Avoidance Simulator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- MathJax for rendering the spatial vector formula cleanly -->
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #030303; color: #e2e8f0; }
+        .heading-font { font-family: 'Space Grotesk', sans-serif; }
+        /* Hide scrollbars for terminal styling logs */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="min-h-screen bg-[#020202] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900/40 via-zinc-950 to-black">
+
+    <div class="max-w-7xl mx-auto px-4 py-6">
+        <!-- Tactical Header -->
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 border-b border-zinc-800 pb-5">
+            <div>
+                <span class="text-xs font-bold uppercase tracking-widest text-emerald-400 font-mono"><i class="fa-solid fa-crosshairs mr-1"></i> Autonomous Guidance Systems</span>
+                <h1 class="text-3xl font-bold text-white heading-font mt-1 tracking-tight">Drone Telemetry <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400">& Threat Avoidance Matrix</span></h1>
+                <p class="text-sm text-zinc-400 mt-1">Real-time path computation vector loops, tactile spatial threat handling, and navigation analytics.</p>
+            </div>
+            <div class="flex items-center gap-3 bg-zinc-900/80 border border-zinc-800 rounded-full px-4 py-2 backdrop-blur-sm">
+                <div class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" id="systemStateDot"></div>
+                <span class="text-xs font-mono font-bold tracking-wider text-zinc-300" id="systemStateText">NAV LINK: AUTOPILOT_ENGAGED</span>
+            </div>
+        </header>
+
+        <!-- Technical Equation Documentation Widget -->
+        <div class="bg-zinc-900/30 border border-zinc-800/80 rounded-xl p-3 mb-6 font-mono text-xs flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="text-zinc-400">
+                <i class="fa-solid fa-circle-info text-cyan-400 mr-1.5"></i> 
+                <strong>Vector Avoidance Formula:</strong> The drone calculates the Euclidean distance to any structural threat boundary loop using:
+            </div>
+            <div class="text-cyan-400 bg-black/40 px-4 py-1.5 rounded-lg border border-zinc-800/60">
+                $$d = \sqrt{(x_{\text{drone}} - x_{\text{threat}})^2 + (y_{\text{drone}} - y_{\text{threat}})^2}$$
+            </div>
+        </div>
+
+        <!-- Dashboard Spatial Setup -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Left Config Controls and Metrics Panel -->
+            <div class="lg:col-span-1 flex flex-col gap-6">
+                <!-- Flight Dynamics Slider Parameters Card -->
+                <div class="bg-zinc-900/40 border border-zinc-800/80 rounded-2xl p-5 backdrop-blur-md">
+                    <h2 class="text-base font-semibold text-white heading-font mb-4 flex items-center gap-2"><i class="fa-solid fa-sliders text-emerald-400"></i> Autopilot Parameters</h2>
+                    
+                    <div class="space-y-5">
+                        <!-- Drone Velocity Constraint Slider -->
+                        <div>
+                            <div class="flex justify-between text-xs font-mono mb-1.5">
+                                <span class="text-zinc-400 uppercase">Cruising Velocity Max</span>
+                                <span class="text-emerald-400 font-bold" id="speedVal">3.5 px/f</span>
+                            </div>
+                            <input type="range" id="speedSlider" min="1" max="8" step="0.5" value="3.5" class="w-full accent-emerald-500 bg-zinc-950 h-1.5 rounded-lg appearance-none cursor-pointer" oninput="updateSliders()">
+                        </div>
+
+                        <!-- Proximity Probing Scan Radius Slider -->
+                        <div>
+                            <div class="flex justify-between text-xs font-mono mb-1.5">
+                                <span class="text-zinc-400 uppercase">Sensor Scan Field Radius</span>
+                                <span class="text-cyan-400 font-bold" id="radiusVal">70 px</span>
+                            </div>
+                            <input type="range" id="radiusSlider" min="40" max="130" step="5" value="70" class="w-full accent-cyan-500 bg-zinc-950 h-1.5 rounded-lg appearance-none cursor-pointer" oninput="updateSliders()">
+                        </div>
+
+                        <button onclick="clearThreatMatrices()" class="w-full bg-zinc-950 hover:bg-zinc-900 text-zinc-300 font-mono text-xs py-2.5 rounded-xl border border-zinc-800 hover:border-zinc-700 transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-trash-can text-amber-400"></i> Purge Threat Coordinate Fields
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Hardware Array Telemetry Status Metrics Card -->
+                <div class="bg-zinc-900/40 border border-zinc-800/80 rounded-2xl p-5 backdrop-blur-md">
+                    <h2 class="text-base font-semibold text-white heading-font mb-4 flex items-center gap-2"><i class="fa-solid fa-gauge-high text-cyan-400"></i> Hardware Array Telemetry</h2>
+                    
+                    <div class="grid grid-cols-2 gap-4 font-mono text-xs">
+                        <div class="bg-black/40 border border-zinc-800/60 rounded-xl p-3">
+                            <span class="text-zinc-500 block text-[10px] uppercase">Avoidance Maneuvers</span>
+                            <span class="text-xl font-bold text-emerald-400 mt-1 block" id="maneuverCounter">0</span>
+                        </div>
+                        <div class="bg-black/40 border border-zinc-800/60 rounded-xl p-3">
+                            <span class="text-zinc-500 block text-[10px] uppercase">Battery Consumption</span>
+                            <span class="text-xl font-bold text-white mt-1 block" id="batteryRate">12.4 W</span>
+                        </div>
+                        <div class="bg-black/40 border border-zinc-800/60 rounded-xl p-3">
+                            <span class="text-zinc-500 block text-[10px] uppercase">Active Threat Buffers</span>
+                            <span class="text-xl font-bold text-amber-400 mt-1 block" id="threatCounter">3</span>
+                        </div>
+                        <div class="bg-black/40 border border-zinc-800/60 rounded-xl p-3">
+                            <span class="text-zinc-500 block text-[10px] uppercase">Path Efficiency</span>
+                            <span class="text-xl font-bold text-cyan-400 mt-1 block" id="pathEfficiency">98.5%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Visual Interactive Flight Canvas and Operations Terminal Log Column -->
+            <div class="lg:col-span-2 flex flex-col gap-6">
+                <!-- Flight Path Radar Monitor Panel Container -->
+                <div class="bg-zinc-900/20 border border-zinc-800/80 rounded-2xl p-4 backdrop-blur-md flex flex-col">
+                    <div class="flex justify-between items-center mb-3">
+                        <h2 class="text-base font-semibold text-white heading-font flex items-center gap-2"><i class="fa-solid fa-circle-dot text-emerald-400"></i> Core Flight Radar Grid</h2>
+                        <span class="text-[10px] font-mono text-zinc-500 tracking-wider uppercase bg-zinc-950 px-2 py-1 border border-zinc-800 rounded-md">Interactive Field: Click to Spawn Threat Perimeter</span>
+                    </div>
+
+                    <!-- Canvas Graphic Object Container -->
+                    <div class="bg-black border border-zinc-800 rounded-xl overflow-hidden relative group">
+                        <canvas id="flightRadarCanvas" width="700" height="380" class="w-full h-auto cursor-crosshair block"></canvas>
+                    </div>
+                </div>
+
+                <!-- Live Navigation Action Output Terminal Box -->
+                <div class="bg-zinc-900/40 border border-zinc-800/80 rounded-2xl p-4 font-mono text-xs">
+                    <span class="text-zinc-500 uppercase block mb-2 font-bold tracking-wider">Navigation Operations Console Stream:</span>
+                    <div id="terminalConsoleLog" class="h-20 overflow-y-auto space-y-1 text-zinc-400 no-scrollbar">
+                        <div>[SYSTEM INIT] Autonomous guidance arrays aligned. Waypoint tracking initialized.</div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Core Guidance State Configuration Parameter Objects
+        const canvas = document.getElementById('flightRadarCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let drone = { x: 50, y: 190, targetX: 650, targetY: 190, radius: 8, angle: 0 };
+        let threats = [
+            { x: 220, y: 150, radius: 35 },
+            { x: 380, y: 240, radius: 40 },
+            { x: 500, y: 120, radius: 30 }
+        ];
+
+        let config = { maxSpeed: 3.5, scanRadius: 70 };
+        let maneuverCount = 0;
+        let isAvoiding = false;
+
+        function addLogEntry(msg, type = "info") {
+            const consoleLog = document.getElementById('terminalConsoleLog');
+            const time = new Date().toLocaleTimeString();
+            let color = "text-zinc-500";
+            if (type === "success") color = "text-emerald-400 font-medium";
+            if (type === "warning") color = "text-amber-400 font-semibold";
+            if (type === "alert") color = "text-red-400 font-bold animate-pulse";
+            
+            consoleLog.innerHTML += `<div class="${color}">[${time}] ➔ ${msg}</div>`;
+            consoleLog.scrollTop = consoleLog.scrollHeight;
+        }
+
+        function updateSliders() {
+            config.maxSpeed = parseFloat(document.getElementById('speedSlider').value);
+            config.scanRadius = parseInt(document.getElementById('radiusSlider').value);
+
+            document.getElementById('speedVal').innerText = `${config.maxSpeed.toFixed(1)} px/f`;
+            document.getElementById('radiusVal').innerText = `${config.scanRadius} px`;
+            
+            // Adjust battery consumption metrics based on performance load math
+            const standardBatteryDraw = (config.maxSpeed * 2.8) + (config.scanRadius * 0.05);
+            document.getElementById('batteryRate').innerText = `${standardBatteryDraw.toFixed(1)} W`;
+        }
+
+        function clearThreatMatrices() {
+            threats = [];
+            addLogEntry("Cleared all structural threat fields. Waypoint navigation unobstructed.", "success");
+            updateTelemetryDisplay();
+        }
+
+        // Mouse click listener to generate new threat perimeters on the map grid layout
+        canvas.addEventListener('click', function(e) {
+            const rect = canvas.getBoundingClientRect();
+            // Scaling calculation properties for flexible responsive canvas handling
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            
+            const clickX = (e.clientX - rect.left) * scaleX;
+            const clickY = (e.clientY - rect.top) * scaleY;
+
+            const size = Math.floor(Math.random() * 15) + 25; // Random range radius constraints
+            threats.push({ x: clickX, y: clickY, radius: size });
+            
+            addLogEntry(`Spawning thermal obstacle anomaly vector at node coordinate coordinates (${Math.round(clickX)}, ${Math.round(clickY)}).`, "warning");
+            updateTelemetryDisplay();
+        });
+
+        function updateTelemetryDisplay() {
+            document.getElementById('threatCounter').innerText = threats.length;
+            document.getElementById('maneuverCounter').innerText = maneuverCount;
+            
+            const operationalEfficiency = threats.length > 0 ? Math.max(72, 100 - (maneuverCount * 1.5) - (threats.length * 2)) : 100;
+            document.getElementById('pathEfficiency').innerText = `${operationalEfficiency.toFixed(1)}%`;
+        }
+
+        function processingAutopilotLoop() {
+            // Draw clean background grid layers
+            ctx.fillStyle = '#050508';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw clean tactical target background matrix mesh lines
+            ctx.strokeStyle = 'rgba(63, 63, 70, 0.15)';
+            ctx.lineWidth = 1;
+            const step = 25;
+            for (let i = 0; i < canvas.width; i += step) {
+                ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, canvas.height); ctx.stroke();
+            }
+            for (let j = 0; j < canvas.height; j += step) {
+                ctx.beginPath(); ctx.moveTo(0, j); ctx.lineTo(canvas.width, j); ctx.stroke();
+            }
+
+            // Target destination coordinates indicator ring lines
+            ctx.strokeStyle = 'rgba(6, 182, 212, 0.4)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(drone.targetX, drone.targetY, 12, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = '#06b6d4';
+            ctx.beginPath();
+            ctx.arc(drone.targetX, drone.targetY, 3, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Render all configured hazard buffers maps models
+            threats.forEach(threat => {
+                // Threat core point
+                ctx.fillStyle = 'rgba(239, 68, 68, 0.15)';
+                ctx.beginPath();
+                ctx.arc(threat.x, threat.y, threat.radius, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.strokeStyle = 'rgba(239, 68, 68, 0.5)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.arc(threat.x, threat.y, threat.radius, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // Outer border safety warning lines indicator
+                ctx.strokeStyle = 'rgba(245, 158, 11, 0.15)';
+                ctx.setLineDash([4, 4]);
+                ctx.beginPath();
+                ctx.arc(threat.x, threat.y, threat.radius + 15, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            });
+
+            // Base direction components targeting calculation paths vectors
+            let dx = drone.targetX - drone.x;
+            let dy = drone.targetY - drone.y;
+            let targetDist = Math.sqrt(dx * dx + dy * dy);
+
+            // Check if destination coordinates threshold achieved successfully
+            if (targetDist < 10) {
+                drone.x = 40;
+                drone.y = Math.floor(Math.random() * 200) + 90;
+                addLogEntry("Waypoint route tracking successfully fulfilled. Rotating path node sets.", "success");
+                maneuverCount = 0;
+                updateTelemetryDisplay();
+                return;
+            }
+
+            // Normalization calculations parameters
+            let moveX = (dx / targetDist) * config.maxSpeed;
+            let moveY = (dy / targetDist) * config.maxSpeed;
+
+            // CORE SPATIAL VECTOR THREAT DEFLECTION CALCULATIONS SEQUENCE
+            let pushingForceX = 0;
+            let pushingForceY = 0;
+            let threatIntersectionFound = false;
+
+            threats.forEach(threat => {
+                let tx = drone.x - threat.x;
+                let ty = drone.y - threat.y;
+                let currentThreatDistance = Math.sqrt(tx * tx + ty * ty);
+
+                // If drone falls inside configuration scan array zones
+                if (currentThreatDistance < threat.radius + config.scanRadius) {
+                    threatIntersectionFound = true;
+                    // Proportional inverse acceleration logic pass calculation models
+                    let forceMultiplier = (threat.radius + config.scanRadius - currentThreatDistance) / config.scanRadius;
+                    
+                    pushingForceX += (tx / currentThreatDistance) * forceMultiplier * 4.5;
+                    pushingForceY += (ty / currentThreatDistance) * forceMultiplier * 4.5;
+                }
+            });
+
+            if (threatIntersectionFound) {
+                moveX += pushingForceX;
+                moveY += pushingForceY;
+                
+                if (!isAvoiding) {
+                    isAvoiding = true;
+                    maneuverCount++;
+                    addLogEntry("⚠️ THREAT BOUNDARY INTERSECTION: Engaging active deflection vectors.", "warning");
+                    updateTelemetryDisplay();
+                    document.getElementById('systemStateText').innerText = "NAV LINK: AVOIDANCE_SEQUENCE";
+                    document.getElementById('systemStateText').className = "text-xs font-mono font-bold tracking-wider text-amber-400";
+                    document.getElementById('systemStateDot').className = "w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse";
+                }
+            } else {
+                if (isAvoiding) {
+                    isAvoiding = false;
+                    document.getElementById('systemStateText').innerText = "NAV LINK: AUTOPILOT_ENGAGED";
+                    document.getElementById('systemStateText').className = "text-xs font-mono font-bold tracking-wider text-zinc-300";
+                    document.getElementById('systemStateDot').className = "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse";
+                }
+            }
+
+            // Apply calculated speed bounding clamping structures parameters
+            let trueStepVelocity = Math.sqrt(moveX * moveX + moveY * moveY);
+            if (trueStepVelocity > config.maxSpeed * 1.5) {
+                moveX = (moveX / trueStepVelocity) * (config.maxSpeed * 1.5);
+                moveY = (moveY / trueStepVelocity) * (config.maxSpeed * 1.5);
+            }
+
+            // Commit position variables update changes modifications values
+            drone.x += moveX;
+            drone.y += moveY;
+            drone.angle = Math.atan2(moveY, moveX);
+
+            // Draw active visual indicator line vectors for scan sweeps tracking ranges
+            ctx.strokeStyle = threatIntersectionFound ? 'rgba(245, 158, 11, 0.25)' : 'rgba(16, 185, 129, 0.15)';
+            ctx.fillStyle = threatIntersectionFound ? 'rgba(245, 158, 11, 0.02)' : 'rgba(16, 185, 129, 0.02)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(drone.x, drone.y, config.scanRadius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Render drone physical geometry orientation marker layout indicators blocks
+            ctx.save();
+            ctx.translate(drone.x, drone.y);
+            ctx.rotate(drone.angle);
+            
+            // Draw sleek delta-wing vehicle outline structures shape geometry maps templates
+            ctx.fillStyle = '#10b981';
+            ctx.beginPath();
+            ctx.moveTo(12, 0);
+            ctx.lineTo(-10, -8);
+            ctx.lineTo(-6, 0);
+            ctx.lineTo(-10, 8);
+            ctx.closePath();
+            ctx.fill();
+
+            // Direction tracking dot lines markers indexes
+            ctx.fillStyle = '#22d3ee';
+            ctx.beginPath();
+            ctx.arc(12, 0, 2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.restore();
+
+            requestAnimationFrame(processingAutopilotLoop);
+        }
+
+        // Initialize and fire execution loop passes
+        updateSliders();
+        processingAutopilotLoop();
+    </script>
+</body>
+</html>
